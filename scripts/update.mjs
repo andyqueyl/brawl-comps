@@ -87,6 +87,19 @@ const round1 = (x) => Math.round(x * 10) / 10;
 
 // ---------- static game data (names, classes, images) from Brawlify's public API ----------
 
+const titleCase = (s) => s.toLowerCase().replace(/(^|[\s&-])[a-z]/g, (c) => c.toUpperCase());
+
+// Brawlify can lag weeks behind on new brawlers. Names come from the official API until it catches up;
+// if that call fails, names we already saved are kept.
+async function addNewBrawlers(listed) {
+  const saved = (await readJson(join(DATA, "game.json"), { brawlers: [] })).brawlers;
+  const official = ((await api("/brawlers"))?.items || []).map((b) => ({
+    id: b.id, name: titleCase(b.name), cls: "", rarity: "", color: "", img: `https://cdn.brawlify.com/brawlers/borderless/${b.id}.png`,
+  }));
+  const byId = new Map([...saved, ...official, ...listed].map((b) => [b.id, b]));
+  return [...byId.values()].sort((x, y) => y.id - x.id);
+}
+
 async function refreshGameData() {
   const get = async (p) => {
     const res = await fetch("https://api.brawlapi.com/v1/" + p, { headers: { "User-Agent": "brawl-comps (github.com/andyqueyl/brawl-comps)" } });
@@ -100,6 +113,7 @@ async function refreshGameData() {
       maps: Object.fromEntries(maps.map((m) => [m.id, { name: m.name, mode: m.gameMode?.name || "", img: m.imageUrl }])),
       modes: Object.fromEntries(modes.map((m) => [norm(m.name), { name: m.name, color: m.color, img: m.imageUrl }])),
     };
+    game.brawlers = await addNewBrawlers(game.brawlers);
     await writeJson(join(DATA, "game.json"), game);
     console.log(`game data: ${game.brawlers.length} brawlers, ${maps.length} maps`);
   } catch (e) {

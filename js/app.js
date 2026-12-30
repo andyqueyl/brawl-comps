@@ -34,7 +34,8 @@
   const modeColor = (mode) => (mode === "brawlBall" ? "var(--ball)" : mode === "knockout" ? "var(--ko)" : "var(--other)");
   const modeIcon = (mode) => { const m = modeInfo(mode); return m.img ? `<img src="${esc(m.img)}" alt="" loading="lazy">` : ""; };
   const modeTag = (mode) => `<span class="mode-tag" style="--mode:${modeColor(mode)}">${modeIcon(mode)}${esc(modeInfo(mode).name)}</span>`;
-  const mapImg = (m) => (m.mapId && state.game?.maps?.[m.mapId]?.img) || "";
+  // Newer maps can be missing from Brawlify's list while their art is already up.
+  const mapImg = (m) => (m.mapId && (state.game?.maps?.[m.mapId]?.img || `https://cdn.brawlify.com/maps/regular/${m.mapId}.png`)) || "";
   const artStyle = (m) => { const i = mapImg(m); return i ? `background-image:url('${esc(i)}')` : ""; };
   const mapKey = (m) => m.mode + "|" + m.map;
   const mapHref = (m, rk) => (rk ? "#/ranked/" : "#/map/") + encodeURIComponent(mapKey(m));
